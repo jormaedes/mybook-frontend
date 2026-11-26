@@ -2,11 +2,42 @@
 
 import { redirect } from "next/navigation"
 import { useAuthStore } from "@/components/stores/auth";
+import { useEffect, useState } from 'react';
+import type { FeedPost } from '@/types/types';
+import { getPostsFeed } from '@/lib/api';
+import PostList from '@/components/posts/PostList';
+
 
 export default function FeedPage() {
   const logout = useAuthStore((s) => s.logout);
   const user = useAuthStore((s) => s.user);
   const status = useAuthStore((s) => s.status);
+  const [posts, setPosts] = useState<FeedPost[] | null>(null);
+  const [feedError, setFeedError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (status !== 'authenticated' || !user)
+      return;
+
+    let active = true;
+
+    async function loadFeed() {
+      try {
+        const data = await getPostsFeed();
+        if (active)
+          setPosts(data.posts);
+      } catch (error) {
+        if (active)
+          setFeedError(error instanceof Error ? error.message : 'Erro ao carregar o feed');
+      }
+    }
+
+    void loadFeed();
+
+    return () => {
+      active = false;
+    };
+  }, [status, user]);
 
   if (status === 'loading')
     return <p>Carregando...</p>;
@@ -38,6 +69,8 @@ export default function FeedPage() {
           Terminar sessão
         </button>
       </div>
+      {feedError && <p role="alert">{feedError}</p>}
+      {posts === null ? <p>Carregando publicações...</p> : <PostList posts={posts} />}
     </div>
   );
 }

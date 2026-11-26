@@ -1,4 +1,4 @@
-import type { User } from '@/types/types';
+import type { User, FeedResponse } from '@/types/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -128,8 +128,11 @@ export async function logoutAPI(): Promise<void> {
 		throw new Error("Erro ao terminar sessão");
 }
 
-export async function getPostsFeed() {
-	const res = await fetch (`${API_URL}/posts/feed`);
+export async function getPostsFeed() : Promise<FeedResponse> {
+	const res = await fetch (`${API_URL}/posts/feed`, {
+		method: 'GET',
+		credentials: 'include'
+	});
 	if (!res.ok)
 		throw new Error("Erro de conexão");
 	const data = await res.json();

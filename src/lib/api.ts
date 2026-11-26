@@ -127,3 +127,12 @@ export async function logoutAPI(): Promise<void> {
 	if (!res.ok)
 		throw new Error("Erro ao terminar sessão");
 }
+
+export async function getPostsFeed() {
+	const res = await fetch (`${API_URL}/posts/feed`);
+	if (!res.ok)
+		throw new Error("Erro de conexão");
+	const data = await res.json();
+	console.log(data);
+	return data;
+}

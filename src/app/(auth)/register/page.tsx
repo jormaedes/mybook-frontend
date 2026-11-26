@@ -4,6 +4,7 @@ import { useAuthStore } from "@/components/stores/auth";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { redirectToGithub } from "@/lib/api";
+import { redirect } from "next/navigation";
 
 export default function RegisterPage() {
 	const [username, setUsername] = useState('');
@@ -76,34 +77,11 @@ export default function RegisterPage() {
 		}
 	}
 
-	if (status === 'authenticated' && user) {
-		return (
-			<div>
-				{user.avatarUrl && (
-					/* eslint-disable-next-line @next/next/no-img-element */
-					<img
-						src={user.avatarUrl}
-						alt={user.username}
-						width={64}
-						height={64}
-						style={{ borderRadius: '50%' }}
-					/>
-				)}
-				<p>{user.username} ({user.email}) Autenticado</p>
-				{user.isGuest && (
-					<p style={{ color: '#666', fontSize: '0.9rem' }}>
-						Conta de demonstração (Convidado) - Não é permitido alterar o username nem a palavra-passe.
-					</p>
-				)}
-				{user.githubId && <small>Conta autenticada com GitHub</small>}
-				<div style={{ marginTop: '1rem' }}>
-					<button type="button" onClick={() => logout()}>
-						Terminar sessão
-					</button>
-				</div>
-			</div>
-		);
-	}
+	if (status === 'loading')
+    	return <p>Carregando...</p>;
+
+	if (user && status === 'authenticated')
+		redirect('/feed');
 
 	return (
 		<div>

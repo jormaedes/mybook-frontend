@@ -1,4 +1,14 @@
-import type { User, FeedResponse } from '@/types/types';
+import type {
+	User,
+	FeedResponse,
+	PostResponse,
+	PostsResponse,
+	CommentResponse,
+	CommentsResponse,
+	LikeResponse,
+	UserSearchResponse,
+	PublicUserResponse
+} from '@/types/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -128,14 +138,142 @@ export async function logoutAPI(): Promise<void> {
 		throw new Error("Erro ao terminar sessão");
 }
 
-export async function getPostsFeed() : Promise<FeedResponse> {
-	const res = await fetch (`${API_URL}/posts/feed`, {
-		method: 'GET',
+async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T> {
+	const response = await fetch(url, {
+		...options,
 		credentials: 'include'
 	});
-	if (!res.ok)
-		throw new Error("Erro de conexão");
-	const data = await res.json();
-	console.log(data);
-	return data;
+
+	if (!response.ok) {
+		const errorData = (await response.json().catch(() => null)) as
+			| { errors?: Array<{ msg: string }>; message?: string; error?: string }
+			| null;
+
+		if (errorData?.errors?.length) {
+			throw new Error(errorData.errors.map((error) => error.msg).join(', '));
+		}
+		throw new Error(errorData?.error || errorData?.message || `Erro na API (${response.status})`);
+	}
+
+	if (response.status === 204) {
+		return undefined as T;
+	}
+
+	return (await response.json()) as T;
+}
+
+export async function getPostsFeed(): Promise<FeedResponse> {
+	return apiRequest<FeedResponse>(`${API_URL}/posts/feed`);
+}
+
+export async function searchUsers(username: string): Promise<UserSearchResponse> {
+	const params = new URLSearchParams({ username });
+	return apiRequest<UserSearchResponse>(`${API_URL}/users/search?${params.toString()}`);
+}
+
+export async function getUserProfile(userId: number): Promise<PublicUserResponse> {
+	return apiRequest<PublicUserResponse>(`${API_URL}/users/${userId}`);
+}
+
+export interface UpdateProfileInput {
+	username?: string;
+	email?: string;
+	password?: string;
+	avatar?: File;
+	cover?: File;
+}
+
+export async function updateMyProfile(input: UpdateProfileInput): Promise<{ user: User }> {
+	const formData = new FormData();
+	if (input.username !== undefined) formData.append('username', input.username);
+	if (input.email !== undefined) formData.append('email', input.email);
+	if (input.password !== undefined) formData.append('password', input.password);
+	if (input.avatar) formData.append('avatar', input.avatar);
+	if (input.cover) formData.append('cover', input.cover);
+
+	return apiRequest<{ user: User }>(`${API_URL}/users/me`, {
+		method: 'PATCH',
+		body: formData
+	});
+}
+
+export async function getUserPosts(userId: number): Promise<PostsResponse> {
+	return apiRequest<PostsResponse>(`${API_URL}/posts/user/${userId}`);
+}
+
+export async function getPost(postId: number): Promise<PostResponse> {
+	return apiRequest<PostResponse>(`${API_URL}/posts/${postId}`);
+}
+
+export async function createPost(content: string, images: File[] = []): Promise<PostResponse> {
+	const formData = new FormData();
+	if (content) formData.append('content', content);
+	images.forEach((image) => formData.append('images', image));
+
+	return apiRequest<PostResponse>(`${API_URL}/posts`, {
+		method: 'POST',
+		body: formData
+	});
+}
+
+export interface UpdatePostInput {
+	content?: string;
+	images?: File[];
+}
+
+export async function updatePost(postId: number, input: UpdatePostInput): Promise<PostResponse> {
+	const formData = new FormData();
+	if (input.content !== undefined) formData.append('content', input.content);
+	if (input.images) {
+		input.images.forEach((image) => formData.append('images', image));
+	}
+
+	return apiRequest<PostResponse>(`${API_URL}/posts/${postId}`, {
+		method: 'PATCH',
+		body: formData
+	});
+}
+
+export async function deletePost(postId: number): Promise<void> {
+	return apiRequest<void>(`${API_URL}/posts/${postId}`, {
+		method: 'DELETE'
+	});
+}
+
+export async function likePost(postId: number): Promise<LikeResponse> {
+	return apiRequest<LikeResponse>(`${API_URL}/posts/${postId}/like`, {
+		method: 'POST'
+	});
+}
+
+export async function unlikePost(postId: number): Promise<LikeResponse> {
+	return apiRequest<LikeResponse>(`${API_URL}/posts/${postId}/like`, {
+		method: 'DELETE'
+	});
+}
+
+export async function getPostComments(postId: number): Promise<CommentsResponse> {
+	return apiRequest<CommentsResponse>(`${API_URL}/posts/${postId}/comments`);
+}
+
+export async function createComment(postId: number, content: string): Promise<CommentResponse> {
+	return apiRequest<CommentResponse>(`${API_URL}/posts/${postId}/comments`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ content })
+	});
+}
+
+export async function updateComment(postId: number, commentId: number, content: string): Promise<CommentResponse> {
+	return apiRequest<CommentResponse>(`${API_URL}/posts/${postId}/comments/${commentId}`, {
+		method: 'PATCH',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ content })
+	});
+}
+
+export async function deleteComment(postId: number, commentId: number): Promise<void> {
+	return apiRequest<void>(`${API_URL}/posts/${postId}/comments/${commentId}`, {
+		method: 'DELETE'
+	});
 }

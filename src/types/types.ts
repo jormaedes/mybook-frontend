@@ -20,19 +20,86 @@ export interface FeedPostImage {
 	postId: number;
 }
 
+export interface PostAuthor {
+	id: number;
+	username: string;
+	avatarUrl: string | null;
+}
+
+export interface PostComment {
+	id: number;
+	content: string;
+	createdAt: string;
+	authorId: number;
+	postId: number;
+	author: PostAuthor;
+}
+
 export interface FeedPost {
 	id: number;
 	content: string | null;
 	createdAt: string;
 	authorId: number;
-	author: {
-		id: number;
-		username: string;
-		avatarUrl: string | null;
-	};
+	author: PostAuthor;
 	images: FeedPostImage[];
+	comments?: PostComment[];
+	likes?: Array<{ userId: number }>;
+	_count?: {
+		comments: number;
+		likes: number;
+	};
 }
 
 export interface FeedResponse {
 	posts: FeedPost[];
+}
+
+export interface PostResponse {
+	post: FeedPost;
+}
+
+export interface PostsResponse {
+	posts: FeedPost[];
+}
+
+export interface CommentResponse {
+	comment: PostComment;
+}
+
+export interface CommentsResponse {
+	comments: PostComment[];
+}
+
+export interface LikeResponse {
+	liked: boolean;
+	likes: number;
+}
+
+export interface UserSearchResult {
+	id: number;
+	username: string;
+	avatarUrl: string | null;
+	bio: string | null;
+}
+
+export interface UserSearchResponse {
+	users: UserSearchResult[];
+}
+
+export interface PublicUser {
+	id: number;
+	username: string;
+	avatarUrl: string | null;
+	coverUrl: string | null;
+	bio: string | null;
+	createdAt: string;
+	_count: {
+		posts: number;
+		followers: number;
+		following: number;
+	};
+}
+
+export interface PublicUserResponse {
+	user: PublicUser;
 }

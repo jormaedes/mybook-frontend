@@ -2,20 +2,28 @@
 
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useAuthStore } from '@/components/stores/auth';
 import PostList from '@/components/posts/PostList';
-import { acceptFollowRequest, getFollowRequests, getUserPosts, rejectFollowRequest } from '@/lib/api';
+import { acceptFollowRequest, getFollowRequests, getUserPosts, rejectFollowRequest, updateMyProfile } from '@/lib/api';
 import type { FeedPost, FollowRequest } from '@/types/types';
 
 export default function ProfilePage() {
 	const user = useAuthStore((state) => state.user);
 	const status = useAuthStore((state) => state.status);
 	const logout = useAuthStore((state) => state.logout);
+	const setUser = useAuthStore((state) => state.setUser);
 	const [posts, setPosts] = useState<FeedPost[] | null>(null);
 	const [requests, setRequests] = useState<FollowRequest[]>([]);
 	const [error, setError] = useState<string | null>(null);
 	const [followBusyId, setFollowBusyId] = useState<number | null>(null);
+	const [editingProfile, setEditingProfile] = useState(false);
+	const [profileUsername, setProfileUsername] = useState(user?.username ?? '');
+	const [profileEmail, setProfileEmail] = useState(user?.email ?? '');
+	const [profilePassword, setProfilePassword] = useState('');
+	const [avatar, setAvatar] = useState<File | undefined>();
+	const [cover, setCover] = useState<File | undefined>();
+	const [profileBusy, setProfileBusy] = useState(false);
 
 	useEffect(() => {
 		if (status !== 'authenticated' || !user) return;
@@ -45,6 +53,12 @@ export default function ProfilePage() {
 		};
 	}, [status, user]);
 
+	useEffect(() => {
+		if (!user) return;
+		setProfileUsername(user.username);
+		setProfileEmail(user.email);
+	}, [user]);
+
 	async function handleAcceptRequest(followerId: number) {
 		setFollowBusyId(followerId);
 		setError(null);
@@ -68,6 +82,32 @@ export default function ProfilePage() {
 			setError(actionError instanceof Error ? actionError.message : 'Erro ao recusar pedido');
 		} finally {
 			setFollowBusyId(null);
+		}
+	}
+
+	async function handleProfileUpdate(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		if (!user) return;
+
+		setProfileBusy(true);
+		setError(null);
+		try {
+			const data = await updateMyProfile({
+				username: user.isGuest ? undefined : profileUsername,
+				email: profileEmail,
+				password: user.isGuest ? undefined : profilePassword || undefined,
+				avatar,
+				cover
+			});
+			setUser(data.user);
+			setProfilePassword('');
+			setAvatar(undefined);
+			setCover(undefined);
+			setEditingProfile(false);
+		} catch (updateError) {
+			setError(updateError instanceof Error ? updateError.message : 'Erro ao atualizar perfil');
+		} finally {
+			setProfileBusy(false);
 		}
 	}
 
@@ -96,6 +136,35 @@ export default function ProfilePage() {
 				{user.bio && <p>{user.bio}</p>}
 				{user.isGuest && <p>Conta de demonstração (Convidado)</p>}
 				{user.githubId && <p>Conta ligada ao GitHub</p>}
+
+				{!user.isGuest && (
+					<button type="button" onClick={() => setEditingProfile((current) => !current)}>
+						{editingProfile ? 'Cancelar edição' : 'Editar perfil'}
+					</button>
+				)}
+
+				{editingProfile && !user.isGuest && (
+					<form onSubmit={handleProfileUpdate}>
+						<label htmlFor="profile-username">Nome de utilizador</label>
+						<input id="profile-username" value={profileUsername} onChange={(event) => setProfileUsername(event.target.value)} />
+
+						<label htmlFor="profile-email">Email</label>
+						<input id="profile-email" type="email" value={profileEmail} onChange={(event) => setProfileEmail(event.target.value)} />
+
+						<label htmlFor="profile-password">Nova palavra-passe</label>
+						<input id="profile-password" type="password" value={profilePassword} onChange={(event) => setProfilePassword(event.target.value)} />
+
+						<label htmlFor="profile-avatar">Nova imagem de perfil</label>
+						<input id="profile-avatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setAvatar(event.target.files?.[0])} />
+
+						<label htmlFor="profile-cover">Nova imagem de capa</label>
+						<input id="profile-cover" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setCover(event.target.files?.[0])} />
+
+						<button type="submit" disabled={profileBusy}>
+							{profileBusy ? 'A guardar...' : 'Guardar alterações'}
+						</button>
+					</form>
+				)}
 			</section>
 
 			<section aria-label="Publicações do utilizador">

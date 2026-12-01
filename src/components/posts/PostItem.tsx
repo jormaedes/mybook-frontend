@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { FeedPost } from '@/types/types';
 
 interface PostItemProps {
@@ -19,7 +20,11 @@ export default function PostItem({ post }: PostItemProps) {
 						style={{ borderRadius: '50%', objectFit: 'cover' }}
 					/>
 				)}
-				<strong>{post.author.username}</strong>{' '}
+				<strong>
+					<Link href={`/profile/${encodeURIComponent(post.author.username)}`}>
+						{post.author.username}
+					</Link>
+				</strong>{' '}
 				<time dateTime={post.createdAt}>
 					{createdAt.toLocaleString('pt-PT', {
 						dateStyle: 'medium',

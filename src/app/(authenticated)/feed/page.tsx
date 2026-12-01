@@ -50,9 +50,7 @@ export default function FeedPage() {
 		async function loadFeed() {
 			try {
 				const feedPromise = getPostsFeed();
-				const requestsPromise = user?.isGuest
-					? Promise.resolve({ requests: [] as FollowRequest[] })
-					: getFollowRequests().catch(() => ({ requests: [] as FollowRequest[] }));
+				const requestsPromise = getFollowRequests().catch(() => ({ requests: [] as FollowRequest[] }));
 
 				const [feedData, requestsData] = await Promise.all([feedPromise, requestsPromise]);
 				if (active) {
@@ -145,13 +143,11 @@ export default function FeedPage() {
 							<span className="rail-icon"><User size={20} /></span>
 							<span>Meu perfil</span>
 						</Link>
-						{!user.isGuest && (
-							<Link href="/profile#requests" className="rail-item">
-								<span className="rail-icon"><Users size={20} /></span>
-								<span>Pedidos de seguimento</span>
-								{requests.length > 0 && <span className="rail-badge">{requests.length}</span>}
-							</Link>
-						)}
+						<Link href="/profile#requests" className="rail-item">
+							<span className="rail-icon"><Users size={20} /></span>
+							<span>Pedidos de seguimento</span>
+							{requests.length > 0 && <span className="rail-badge">{requests.length}</span>}
+						</Link>
 					</nav>
 
 					<div className="rail-divider" />
@@ -260,16 +256,12 @@ export default function FeedPage() {
 					<section className="fb-card side-card">
 						<div className="side-card-head">
 							<h3>Pedidos de seguimento</h3>
-							{!user.isGuest && requests.length > 0 && (
+							{requests.length > 0 && (
 								<Link href="/profile#requests">Ver todos</Link>
 							)}
 						</div>
 
-						{user.isGuest ? (
-							<p className="side-muted">
-								Estás numa conta de demonstração. Cria uma conta para enviar e receber pedidos de seguimento.
-							</p>
-						) : requests.length === 0 ? (
+						{requests.length === 0 ? (
 							<p className="side-muted">Sem pedidos pendentes de momento.</p>
 						) : (
 							<div className="side-requests-list">
@@ -322,11 +314,9 @@ export default function FeedPage() {
 						{user.isGuest && (
 							<p className="demo-badge">Conta de demonstração</p>
 						)}
-						{!user.isGuest && (
-							<Link href="/profile" className="secondary-button full-width-btn">
-								Ir para o meu perfil
-							</Link>
-						)}
+						<Link href="/profile" className="secondary-button full-width-btn">
+							Ir para o meu perfil
+						</Link>
 					</section>
 				</aside>
 			</div>

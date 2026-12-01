@@ -36,9 +36,7 @@ export default function ProfilePage() {
 		async function loadPosts() {
 			try {
 				const postsPromise = getUserPosts(user!.id);
-				const requestsPromise = user!.isGuest
-					? Promise.resolve({ requests: [] as FollowRequest[] })
-					: getFollowRequests();
+				const requestsPromise = getFollowRequests().catch(() => ({ requests: [] as FollowRequest[] }));
 
 				const [postsData, requestsData] = await Promise.all([postsPromise, requestsPromise]);
 				if (active) {
@@ -102,8 +100,8 @@ export default function ProfilePage() {
 		setError(null);
 		try {
 			const data = await updateMyProfile({
-				username: user.isGuest ? undefined : profileUsername,
-				email: profileEmail,
+				username: user.isGuest || profileUsername === user.username ? undefined : profileUsername,
+				email: profileEmail === user.email ? undefined : profileEmail,
 				password: user.isGuest ? undefined : profilePassword || undefined,
 				avatar,
 				cover
@@ -174,16 +172,14 @@ export default function ProfilePage() {
 							</div>
 
 							<div className="profile-identity-actions">
-								{!user.isGuest && (
-									<button
-										type="button"
-										className="secondary-button"
-										onClick={openEditProfileModal}
-									>
-										<Edit3 size={16} />
-										<span>Editar perfil</span>
-									</button>
-								)}
+								<button
+									type="button"
+									className="secondary-button"
+									onClick={openEditProfileModal}
+								>
+									<Edit3 size={16} />
+									<span>Editar perfil</span>
+								</button>
 							</div>
 						</div>
 					</div>
@@ -222,11 +218,7 @@ export default function ProfilePage() {
 								{requests.length > 0 && <span className="rail-badge">{requests.length}</span>}
 							</div>
 
-							{user.isGuest ? (
-								<p className="side-muted">
-									Não é possível gerir pedidos de seguimento numa conta de demonstração.
-								</p>
-							) : requests.length === 0 ? (
+							{requests.length === 0 ? (
 								<p className="side-muted">Não há pedidos pendentes.</p>
 							) : (
 								<div className="side-requests-list">
@@ -294,7 +286,7 @@ export default function ProfilePage() {
 				</div>
 			</div>
 
-			{editingProfile && !user.isGuest && (
+			{editingProfile && (
 				<div
 					className="modal-backdrop"
 					role="dialog"
@@ -322,8 +314,14 @@ export default function ProfilePage() {
 									id="profile-username"
 									value={profileUsername}
 									onChange={(event) => setProfileUsername(event.target.value)}
-									required
+									disabled={Boolean(user.isGuest)}
+									required={!user.isGuest}
 								/>
+								{user.isGuest && (
+									<span className="field-hint">
+										Contas de convidado não podem alterar o nome de utilizador.
+									</span>
+								)}
 							</div>
 
 							<div className="field-group">
@@ -342,10 +340,20 @@ export default function ProfilePage() {
 								<input
 									id="profile-password"
 									type="password"
-									placeholder="Deixar vazio para manter a atual"
+									placeholder={
+										user.isGuest
+											? 'Indisponível em conta de convidado'
+											: 'Deixar vazio para manter a atual'
+									}
 									value={profilePassword}
 									onChange={(event) => setProfilePassword(event.target.value)}
+									disabled={Boolean(user.isGuest)}
 								/>
+								{user.isGuest && (
+									<span className="field-hint">
+										Contas de convidado não podem alterar a palavra-passe.
+									</span>
+								)}
 							</div>
 
 							<div className="field-row">

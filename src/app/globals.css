@@ -1804,6 +1804,16 @@ img {
 	background-color: var(--bg-input-focus);
 }
 
+.field-group input:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+.field-hint {
+	font-size: 0.78rem;
+	color: var(--text-secondary);
+}
+
 .field-row {
 	display: grid;
 	grid-template-columns: 1fr 1fr;

@@ -37,7 +37,7 @@ export default function AppShell({ children }: AppShellProps) {
 	const accountRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
-		if (!user || user.isGuest) return;
+		if (!user) return;
 
 		let active = true;
 		async function loadRequests() {
@@ -55,7 +55,7 @@ export default function AppShell({ children }: AppShellProps) {
 		};
 	}, [user]);
 
-	const visibleRequests = !user || user.isGuest ? [] : requests;
+	const visibleRequests = !user ? [] : requests;
 
 	useEffect(() => {
 		function handleClickOutside(event: MouseEvent) {
@@ -165,9 +165,7 @@ export default function AppShell({ children }: AppShellProps) {
 										Ver todos
 									</Link>
 								</div>
-								{user?.isGuest ? (
-									<p className="popover-empty">Indisponível em conta de demonstração.</p>
-								) : visibleRequests.length === 0 ? (
+								{visibleRequests.length === 0 ? (
 									<p className="popover-empty">Não tens pedidos pendentes.</p>
 								) : (
 									<div className="popover-list">

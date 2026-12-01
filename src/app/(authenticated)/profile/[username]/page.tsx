@@ -5,7 +5,15 @@ import { redirect, useParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { useAuthStore } from '@/components/stores/auth';
 import PostList from '@/components/posts/PostList';
-import { getUserPosts, getUserProfile, searchUsers } from '@/lib/api';
+import {
+	acceptFollowRequest,
+	followUser,
+	getUserPosts,
+	getUserProfile,
+	rejectFollowRequest,
+	searchUsers,
+	unfollowUser
+} from '@/lib/api';
 import type { FeedPost, PublicUser } from '@/types/types';
 
 function OtherProfilePageContent() {
@@ -16,6 +24,7 @@ function OtherProfilePageContent() {
 	const [profile, setProfile] = useState<PublicUser | null>(null);
 	const [posts, setPosts] = useState<FeedPost[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const [followBusy, setFollowBusy] = useState(false);
 
 	useEffect(() => {
 		if (status !== 'authenticated') return;
@@ -53,6 +62,43 @@ function OtherProfilePageContent() {
 		};
 	}, [status, username]);
 
+	async function handleFollowAction(action: 'follow' | 'unfollow' | 'accept' | 'reject') {
+		if (!profile) return;
+
+		setFollowBusy(true);
+		setError(null);
+		try {
+			if (action === 'follow') {
+				const result = await followUser(profile.id);
+				setProfile((current) => current ? {
+					...current,
+					followStatus: result.follow.status
+				} : current);
+			} else if (action === 'accept') {
+				await acceptFollowRequest(profile.id);
+				setProfile((current) => current ? { ...current, followStatus: 'ACCEPTED' } : current);
+			} else {
+				if (action === 'reject') await rejectFollowRequest(profile.id);
+				else await unfollowUser(profile.id);
+
+				setProfile((current) => current ? {
+					...current,
+					followStatus: null,
+					_count: {
+						...current._count,
+						followers: action === 'unfollow'
+							? Math.max(0, current._count.followers - 1)
+							: current._count.followers
+					}
+				} : current);
+			}
+		} catch (actionError) {
+			setError(actionError instanceof Error ? actionError.message : 'Erro ao atualizar seguimento');
+		} finally {
+			setFollowBusy(false);
+		}
+	}
+
 	if (status === 'loading') return <p>Carregando...</p>;
 	if (status === 'unauthenticated') redirect('/login');
 	if (authenticatedUser?.username.toLowerCase() === username.toLowerCase()) redirect('/profile');
@@ -80,6 +126,33 @@ function OtherProfilePageContent() {
 						<p>
 							{profile._count.posts} publicações · {profile._count.followers} seguidores · {profile._count.following} seguidos
 						</p>
+						<div>
+							{profile.followStatus === 'ACCEPTED' && (
+								<button type="button" disabled={followBusy} onClick={() => void handleFollowAction('unfollow')}>
+									Deixar de seguir
+								</button>
+							)}
+							{profile.followStatus === 'PENDING' && (
+								<button type="button" disabled={followBusy} onClick={() => void handleFollowAction('unfollow')}>
+									Cancelar pedido
+								</button>
+							)}
+							{profile.followStatus === 'REQUEST_RECEIVED' && (
+								<>
+									<button type="button" disabled={followBusy} onClick={() => void handleFollowAction('accept')}>
+										Aceitar pedido
+									</button>
+									<button type="button" disabled={followBusy} onClick={() => void handleFollowAction('reject')}>
+										Recusar pedido
+									</button>
+								</>
+							)}
+							{profile.followStatus === null && (
+								<button type="button" disabled={followBusy} onClick={() => void handleFollowAction('follow')}>
+									Seguir
+								</button>
+							)}
+						</div>
 					</section>
 
 					<section aria-label="Publicações do utilizador">

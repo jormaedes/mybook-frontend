@@ -5,15 +5,17 @@ import { redirect } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/components/stores/auth';
 import PostList from '@/components/posts/PostList';
-import { getUserPosts } from '@/lib/api';
-import type { FeedPost } from '@/types/types';
+import { acceptFollowRequest, getFollowRequests, getUserPosts, rejectFollowRequest } from '@/lib/api';
+import type { FeedPost, FollowRequest } from '@/types/types';
 
 export default function ProfilePage() {
 	const user = useAuthStore((state) => state.user);
 	const status = useAuthStore((state) => state.status);
 	const logout = useAuthStore((state) => state.logout);
 	const [posts, setPosts] = useState<FeedPost[] | null>(null);
+	const [requests, setRequests] = useState<FollowRequest[]>([]);
 	const [error, setError] = useState<string | null>(null);
+	const [followBusyId, setFollowBusyId] = useState<number | null>(null);
 
 	useEffect(() => {
 		if (status !== 'authenticated' || !user) return;
@@ -22,11 +24,17 @@ export default function ProfilePage() {
 
 		async function loadPosts() {
 			try {
-				const data = await getUserPosts(user!.id);
-				if (active) setPosts(data.posts);
+				const [postsData, requestsData] = await Promise.all([
+					getUserPosts(user!.id),
+					getFollowRequests()
+				]);
+				if (active) {
+					setPosts(postsData.posts);
+					setRequests(requestsData.requests);
+				}
 			} catch (loadError) {
 				if (active) {
-					setError(loadError instanceof Error ? loadError.message : 'Erro ao carregar publicações');
+					setError(loadError instanceof Error ? loadError.message : 'Erro ao carregar perfil');
 				}
 			}
 		}
@@ -36,6 +44,32 @@ export default function ProfilePage() {
 			active = false;
 		};
 	}, [status, user]);
+
+	async function handleAcceptRequest(followerId: number) {
+		setFollowBusyId(followerId);
+		setError(null);
+		try {
+			await acceptFollowRequest(followerId);
+			setRequests((current) => current.filter((request) => request.followerId !== followerId));
+		} catch (actionError) {
+			setError(actionError instanceof Error ? actionError.message : 'Erro ao aceitar pedido');
+		} finally {
+			setFollowBusyId(null);
+		}
+	}
+
+	async function handleRejectRequest(followerId: number) {
+		setFollowBusyId(followerId);
+		setError(null);
+		try {
+			await rejectFollowRequest(followerId);
+			setRequests((current) => current.filter((request) => request.followerId !== followerId));
+		} catch (actionError) {
+			setError(actionError instanceof Error ? actionError.message : 'Erro ao recusar pedido');
+		} finally {
+			setFollowBusyId(null);
+		}
+	}
 
 	if (status === 'loading') return <p>Carregando...</p>;
 	if (status === 'unauthenticated' || !user) redirect('/login');
@@ -68,6 +102,42 @@ export default function ProfilePage() {
 				<h2>Publicações</h2>
 				{error && <p role="alert">{error}</p>}
 				{posts === null ? <p>Carregando publicações...</p> : <PostList posts={posts} />}
+			</section>
+
+			<section aria-label="Pedidos de seguimento recebidos">
+				<h2>Pedidos de seguimento</h2>
+				{user.isGuest ? (
+					<p>Não é possível gerir pedidos de seguimento numa conta de demonstração.</p>
+				) : (
+					<>
+						{error && <p role="alert">{error}</p>}
+						{requests.length === 0 ? (
+							<p>Não há pedidos pendentes.</p>
+						) : (
+							requests.map((request) => (
+								<article key={request.id}>
+									<Link href={`/profile/${encodeURIComponent(request.follower.username)}`}>
+										{request.follower.username}
+									</Link>
+									<button
+										type="button"
+										disabled={followBusyId === request.followerId}
+										onClick={() => void handleAcceptRequest(request.followerId)}
+									>
+										Aceitar
+									</button>
+									<button
+										type="button"
+										disabled={followBusyId === request.followerId}
+										onClick={() => void handleRejectRequest(request.followerId)}
+									>
+										Recusar
+									</button>
+								</article>
+							))
+						)}
+					</>
+				)}
 			</section>
 		</main>
 	);

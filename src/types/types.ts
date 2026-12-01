@@ -80,6 +80,7 @@ export interface UserSearchResult {
 	username: string;
 	avatarUrl: string | null;
 	bio: string | null;
+	followStatus: FollowStatus;
 }
 
 export interface UserSearchResponse {
@@ -93,6 +94,7 @@ export interface PublicUser {
 	coverUrl: string | null;
 	bio: string | null;
 	createdAt: string;
+	followStatus: FollowStatus;
 	_count: {
 		posts: number;
 		followers: number;
@@ -102,4 +104,34 @@ export interface PublicUser {
 
 export interface PublicUserResponse {
 	user: PublicUser;
+}
+
+export type FollowStatus = 'PENDING' | 'REQUEST_RECEIVED' | 'ACCEPTED' | null;
+
+export interface FollowRelation {
+	status: 'PENDING' | 'ACCEPTED';
+	followingId?: number;
+	followerId?: number;
+}
+
+export interface FollowResponse {
+	follow: FollowRelation;
+}
+
+export interface FollowRequest {
+	id: number;
+	status: 'PENDING';
+	createdAt: string;
+	followerId: number;
+	followingId: number;
+	follower: {
+		id: number;
+		username: string;
+		avatarUrl: string | null;
+		bio: string | null;
+	};
+}
+
+export interface FollowRequestsResponse {
+	requests: FollowRequest[];
 }

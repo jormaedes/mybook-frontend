@@ -7,7 +7,9 @@ import type {
 	CommentsResponse,
 	LikeResponse,
 	UserSearchResponse,
-	PublicUserResponse
+	PublicUserResponse,
+	FollowResponse,
+	FollowRequestsResponse
 } from '@/types/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -276,4 +278,32 @@ export async function deleteComment(postId: number, commentId: number): Promise<
 	return apiRequest<void>(`${API_URL}/posts/${postId}/comments/${commentId}`, {
 		method: 'DELETE'
 	});
+}
+
+export async function followUser(userId: number): Promise<FollowResponse> {
+	return apiRequest<FollowResponse>(`${API_URL}/users/${userId}/follow`, {
+		method: 'POST'
+	});
+}
+
+export async function acceptFollowRequest(followerId: number): Promise<FollowResponse> {
+	return apiRequest<FollowResponse>(`${API_URL}/users/${followerId}/follow`, {
+		method: 'PATCH'
+	});
+}
+
+export async function unfollowUser(userId: number): Promise<void> {
+	return apiRequest<void>(`${API_URL}/users/${userId}/follow`, {
+		method: 'DELETE'
+	});
+}
+
+export async function rejectFollowRequest(followerId: number): Promise<void> {
+	return apiRequest<void>(`${API_URL}/users/${followerId}/follow`, {
+		method: 'DELETE'
+	});
+}
+
+export async function getFollowRequests(): Promise<FollowRequestsResponse> {
+	return apiRequest<FollowRequestsResponse>(`${API_URL}/users/me/follows/requests`);
 }

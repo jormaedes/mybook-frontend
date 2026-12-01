@@ -3,16 +3,19 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
+import { Camera, Check, Edit3, GitBranch, Mail, ShieldAlert, Users, X } from 'lucide-react';
 import { useAuthStore } from '@/components/stores/auth';
 import PostList from '@/components/posts/PostList';
 import { acceptFollowRequest, getFollowRequests, getUserPosts, rejectFollowRequest, updateMyProfile } from '@/lib/api';
 import type { FeedPost, FollowRequest } from '@/types/types';
+import AppShell from '@/components/layout/AppShell';
+import Avatar from '@/components/ui/Avatar';
 
 export default function ProfilePage() {
 	const user = useAuthStore((state) => state.user);
 	const status = useAuthStore((state) => state.status);
-	const logout = useAuthStore((state) => state.logout);
 	const setUser = useAuthStore((state) => state.setUser);
+
 	const [posts, setPosts] = useState<FeedPost[] | null>(null);
 	const [requests, setRequests] = useState<FollowRequest[]>([]);
 	const [error, setError] = useState<string | null>(null);
@@ -32,10 +35,12 @@ export default function ProfilePage() {
 
 		async function loadPosts() {
 			try {
-				const [postsData, requestsData] = await Promise.all([
-					getUserPosts(user!.id),
-					getFollowRequests()
-				]);
+				const postsPromise = getUserPosts(user!.id);
+				const requestsPromise = user!.isGuest
+					? Promise.resolve({ requests: [] as FollowRequest[] })
+					: getFollowRequests();
+
+				const [postsData, requestsData] = await Promise.all([postsPromise, requestsPromise]);
 				if (active) {
 					setPosts(postsData.posts);
 					setRequests(requestsData.requests);
@@ -53,11 +58,15 @@ export default function ProfilePage() {
 		};
 	}, [status, user]);
 
-	useEffect(() => {
+	function openEditProfileModal() {
 		if (!user) return;
 		setProfileUsername(user.username);
 		setProfileEmail(user.email);
-	}, [user]);
+		setProfilePassword('');
+		setAvatar(undefined);
+		setCover(undefined);
+		setEditingProfile(true);
+	}
 
 	async function handleAcceptRequest(followerId: number) {
 		setFollowBusyId(followerId);
@@ -111,103 +120,276 @@ export default function ProfilePage() {
 		}
 	}
 
-	if (status === 'loading') return <p>Carregando...</p>;
+	function handlePostUpdated(updated: FeedPost) {
+		setPosts((current) =>
+			current ? current.map((item) => (item.id === updated.id ? updated : item)) : current
+		);
+	}
+
+	function handlePostDeleted(postId: number) {
+		setPosts((current) => (current ? current.filter((item) => item.id !== postId) : current));
+	}
+
+	if (status === 'loading') {
+		return (
+			<div className="page-loading">
+				<div className="brand-mark-lg">m</div>
+				<p>A carregar...</p>
+			</div>
+		);
+	}
 	if (status === 'unauthenticated' || !user) redirect('/login');
 
 	return (
-		<main>
-			<nav>
-				<Link href="/feed">Feed</Link>
-				{' | '}
-				<Link href="/profile">Meu perfil</Link>
-				{' | '}
-				<button type="button" onClick={() => void logout()}>Terminar sessão</button>
-			</nav>
+		<AppShell>
+			<div className="profile-page">
+				<header className="profile-header-band">
+					<div className="profile-header-inner">
+						<div className="profile-cover-wrap">
+							{user.coverUrl ? (
+								<img src={user.coverUrl} alt="Imagem de capa" className="profile-cover-img" />
+							) : (
+								<div className="profile-cover-placeholder" />
+							)}
+						</div>
 
-			<section>
-				{user.coverUrl && (
-					<img src={user.coverUrl} alt="Imagem de capa" style={{ width: '100%', maxHeight: 260, objectFit: 'cover' }} />
-				)}
-				{user.avatarUrl && (
-					<img src={user.avatarUrl} alt={user.username} width={96} height={96} style={{ borderRadius: '50%', objectFit: 'cover' }} />
-				)}
-				<h1>{user.username}</h1>
-				<p>{user.email}</p>
-				{user.bio && <p>{user.bio}</p>}
-				{user.isGuest && <p>Conta de demonstração (Convidado)</p>}
-				{user.githubId && <p>Conta ligada ao GitHub</p>}
+						<div className="profile-identity-row">
+							<div className="profile-identity-left">
+								<div className="profile-avatar-ring">
+									<Avatar src={user.avatarUrl} name={user.username} size={140} />
+								</div>
+								<div className="profile-name-block">
+									<h1>{user.username}</h1>
+									{user.bio && <p className="profile-bio">{user.bio}</p>}
+									<div className="profile-meta-chips">
+										<span>{posts ? `${posts.length} publicações` : 'Perfil'}</span>
+										{user.isGuest && <span className="meta-chip demo">Conta de demonstração</span>}
+										{user.githubId && (
+											<span className="meta-chip">
+												<GitBranch size={13} /> GitHub
+											</span>
+										)}
+									</div>
+								</div>
+							</div>
 
-				{!user.isGuest && (
-					<button type="button" onClick={() => setEditingProfile((current) => !current)}>
-						{editingProfile ? 'Cancelar edição' : 'Editar perfil'}
-					</button>
-				)}
+							<div className="profile-identity-actions">
+								{!user.isGuest && (
+									<button
+										type="button"
+										className="secondary-button"
+										onClick={openEditProfileModal}
+									>
+										<Edit3 size={16} />
+										<span>Editar perfil</span>
+									</button>
+								)}
+							</div>
+						</div>
+					</div>
+				</header>
 
-				{editingProfile && !user.isGuest && (
-					<form onSubmit={handleProfileUpdate}>
-						<label htmlFor="profile-username">Nome de utilizador</label>
-						<input id="profile-username" value={profileUsername} onChange={(event) => setProfileUsername(event.target.value)} />
+				<div className="profile-body-grid">
+					<aside className="profile-left-col">
+						<section className="fb-card side-card">
+							<h3>Apresentação</h3>
+							<ul className="intro-list">
+								<li>
+									<Mail size={16} />
+									<span>{user.email}</span>
+								</li>
+								{user.githubId && (
+									<li>
+										<GitBranch size={16} />
+										<span>Conta ligada ao GitHub</span>
+									</li>
+								)}
+								{user.isGuest && (
+									<li>
+										<ShieldAlert size={16} />
+										<span>Sessão de demonstração</span>
+									</li>
+								)}
+							</ul>
+						</section>
 
-						<label htmlFor="profile-email">Email</label>
-						<input id="profile-email" type="email" value={profileEmail} onChange={(event) => setProfileEmail(event.target.value)} />
+						<section id="requests" className="fb-card side-card" aria-label="Pedidos de seguimento recebidos">
+							<div className="side-card-head">
+								<h3>
+									<Users size={17} />
+									<span>Pedidos de seguimento</span>
+								</h3>
+								{requests.length > 0 && <span className="rail-badge">{requests.length}</span>}
+							</div>
 
-						<label htmlFor="profile-password">Nova palavra-passe</label>
-						<input id="profile-password" type="password" value={profilePassword} onChange={(event) => setProfilePassword(event.target.value)} />
+							{user.isGuest ? (
+								<p className="side-muted">
+									Não é possível gerir pedidos de seguimento numa conta de demonstração.
+								</p>
+							) : requests.length === 0 ? (
+								<p className="side-muted">Não há pedidos pendentes.</p>
+							) : (
+								<div className="side-requests-list">
+									{requests.map((request) => (
+										<article key={request.id} className="side-request-item">
+											<Link
+												href={`/profile/${encodeURIComponent(request.follower.username)}`}
+												className="side-request-user"
+											>
+												<Avatar src={request.follower.avatarUrl} name={request.follower.username} size={40} />
+												<div>
+													<strong>{request.follower.username}</strong>
+													{request.follower.bio && <span>{request.follower.bio}</span>}
+												</div>
+											</Link>
+											<div className="side-request-actions">
+												<button
+													type="button"
+													className="btn-primary-sm"
+													disabled={followBusyId === request.followerId}
+													onClick={() => void handleAcceptRequest(request.followerId)}
+												>
+													<Check size={14} />
+													Aceitar
+												</button>
+												<button
+													type="button"
+													className="btn-secondary-sm"
+													disabled={followBusyId === request.followerId}
+													onClick={() => void handleRejectRequest(request.followerId)}
+												>
+													<X size={14} />
+													Recusar
+												</button>
+											</div>
+										</article>
+									))}
+								</div>
+							)}
+						</section>
+					</aside>
 
-						<label htmlFor="profile-avatar">Nova imagem de perfil</label>
-						<input id="profile-avatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setAvatar(event.target.files?.[0])} />
+					<section className="profile-right-col" aria-label="Publicações do utilizador">
+						<div className="fb-card section-title-card">
+							<h2>Publicações</h2>
+						</div>
 
-						<label htmlFor="profile-cover">Nova imagem de capa</label>
-						<input id="profile-cover" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setCover(event.target.files?.[0])} />
+						{error && <p className="error-message" role="alert">{error}</p>}
 
-						<button type="submit" disabled={profileBusy}>
-							{profileBusy ? 'A guardar...' : 'Guardar alterações'}
-						</button>
-					</form>
-				)}
-			</section>
-
-			<section aria-label="Publicações do utilizador">
-				<h2>Publicações</h2>
-				{error && <p role="alert">{error}</p>}
-				{posts === null ? <p>Carregando publicações...</p> : <PostList posts={posts} />}
-			</section>
-
-			<section aria-label="Pedidos de seguimento recebidos">
-				<h2>Pedidos de seguimento</h2>
-				{user.isGuest ? (
-					<p>Não é possível gerir pedidos de seguimento numa conta de demonstração.</p>
-				) : (
-					<>
-						{error && <p role="alert">{error}</p>}
-						{requests.length === 0 ? (
-							<p>Não há pedidos pendentes.</p>
+						{posts === null ? (
+							<div className="fb-card skeleton-card">
+								<div className="skeleton-line w-36" />
+								<div className="skeleton-line w-full" />
+								<div className="skeleton-line w-75" />
+							</div>
 						) : (
-							requests.map((request) => (
-								<article key={request.id}>
-									<Link href={`/profile/${encodeURIComponent(request.follower.username)}`}>
-										{request.follower.username}
-									</Link>
-									<button
-										type="button"
-										disabled={followBusyId === request.followerId}
-										onClick={() => void handleAcceptRequest(request.followerId)}
-									>
-										Aceitar
-									</button>
-									<button
-										type="button"
-										disabled={followBusyId === request.followerId}
-										onClick={() => void handleRejectRequest(request.followerId)}
-									>
-										Recusar
-									</button>
-								</article>
-							))
+							<PostList
+								posts={posts}
+								onPostUpdated={handlePostUpdated}
+								onPostDeleted={handlePostDeleted}
+								emptyMessage="Ainda não tens publicações."
+							/>
 						)}
-					</>
-				)}
-			</section>
-		</main>
+					</section>
+				</div>
+			</div>
+
+			{editingProfile && !user.isGuest && (
+				<div
+					className="modal-backdrop"
+					role="dialog"
+					aria-modal="true"
+					aria-labelledby="edit-profile-title"
+					onClick={() => setEditingProfile(false)}
+				>
+					<div className="fb-card modal-card" onClick={(event) => event.stopPropagation()}>
+						<div className="modal-header">
+							<h2 id="edit-profile-title">Editar perfil</h2>
+							<button
+								type="button"
+								className="circle-icon-btn"
+								aria-label="Fechar"
+								onClick={() => setEditingProfile(false)}
+							>
+								<X size={18} />
+							</button>
+						</div>
+
+						<form className="modal-form" onSubmit={handleProfileUpdate}>
+							<div className="field-group">
+								<label htmlFor="profile-username">Nome de utilizador</label>
+								<input
+									id="profile-username"
+									value={profileUsername}
+									onChange={(event) => setProfileUsername(event.target.value)}
+									required
+								/>
+							</div>
+
+							<div className="field-group">
+								<label htmlFor="profile-email">Email</label>
+								<input
+									id="profile-email"
+									type="email"
+									value={profileEmail}
+									onChange={(event) => setProfileEmail(event.target.value)}
+									required
+								/>
+							</div>
+
+							<div className="field-group">
+								<label htmlFor="profile-password">Nova palavra-passe (opcional)</label>
+								<input
+									id="profile-password"
+									type="password"
+									placeholder="Deixar vazio para manter a atual"
+									value={profilePassword}
+									onChange={(event) => setProfilePassword(event.target.value)}
+								/>
+							</div>
+
+							<div className="field-row">
+								<label className="upload-box" htmlFor="profile-avatar">
+									<Camera size={18} />
+									<span>{avatar ? avatar.name : 'Alterar foto de perfil'}</span>
+									<input
+										id="profile-avatar"
+										type="file"
+										accept="image/jpeg,image/png,image/webp,image/gif"
+										onChange={(event) => setAvatar(event.target.files?.[0])}
+									/>
+								</label>
+
+								<label className="upload-box" htmlFor="profile-cover">
+									<Camera size={18} />
+									<span>{cover ? cover.name : 'Alterar foto de capa'}</span>
+									<input
+										id="profile-cover"
+										type="file"
+										accept="image/jpeg,image/png,image/webp,image/gif"
+										onChange={(event) => setCover(event.target.files?.[0])}
+									/>
+								</label>
+							</div>
+
+							{error && <p className="error-message" role="alert">{error}</p>}
+
+							<div className="modal-footer">
+								<button
+									type="button"
+									className="secondary-button"
+									onClick={() => setEditingProfile(false)}
+								>
+									Cancelar
+								</button>
+								<button type="submit" className="primary-button" disabled={profileBusy}>
+									{profileBusy ? 'A guardar...' : 'Guardar alterações'}
+								</button>
+							</div>
+						</form>
+					</div>
+				</div>
+			)}
+		</AppShell>
 	);
 }

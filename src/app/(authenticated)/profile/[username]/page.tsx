@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { redirect, useParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import { Calendar, Check, Clock, UserCheck, UserPlus, X } from 'lucide-react';
 import { useAuthStore } from '@/components/stores/auth';
 import PostList from '@/components/posts/PostList';
 import {
@@ -15,6 +15,8 @@ import {
 	unfollowUser
 } from '@/lib/api';
 import type { FeedPost, PublicUser } from '@/types/types';
+import AppShell from '@/components/layout/AppShell';
+import Avatar from '@/components/ui/Avatar';
 
 function OtherProfilePageContent() {
 	const params = useParams<{ username: string }>();
@@ -70,27 +72,36 @@ function OtherProfilePageContent() {
 		try {
 			if (action === 'follow') {
 				const result = await followUser(profile.id);
-				setProfile((current) => current ? {
-					...current,
-					followStatus: result.follow.status
-				} : current);
+				setProfile((current) =>
+					current
+						? {
+								...current,
+								followStatus: result.follow.status
+							}
+						: current
+				);
 			} else if (action === 'accept') {
 				await acceptFollowRequest(profile.id);
-				setProfile((current) => current ? { ...current, followStatus: 'ACCEPTED' } : current);
+				setProfile((current) => (current ? { ...current, followStatus: 'ACCEPTED' } : current));
 			} else {
 				if (action === 'reject') await rejectFollowRequest(profile.id);
 				else await unfollowUser(profile.id);
 
-				setProfile((current) => current ? {
-					...current,
-					followStatus: null,
-					_count: {
-						...current._count,
-						followers: action === 'unfollow'
-							? Math.max(0, current._count.followers - 1)
-							: current._count.followers
-					}
-				} : current);
+				setProfile((current) =>
+					current
+						? {
+								...current,
+								followStatus: null,
+								_count: {
+									...current._count,
+									followers:
+										action === 'unfollow'
+											? Math.max(0, current._count.followers - 1)
+											: current._count.followers
+								}
+							}
+						: current
+				);
 			}
 		} catch (actionError) {
 			setError(actionError instanceof Error ? actionError.message : 'Erro ao atualizar seguimento');
@@ -99,76 +110,177 @@ function OtherProfilePageContent() {
 		}
 	}
 
-	if (status === 'loading') return <p>Carregando...</p>;
+	if (status === 'loading') {
+		return (
+			<div className="page-loading">
+				<div className="brand-mark-lg">m</div>
+				<p>A carregar...</p>
+			</div>
+		);
+	}
 	if (status === 'unauthenticated') redirect('/login');
 	if (authenticatedUser?.username.toLowerCase() === username.toLowerCase()) redirect('/profile');
 
 	return (
-		<main>
-			<nav>
-				<Link href="/feed">Feed</Link>
-				{' | '}
-				<Link href="/profile">Meu perfil</Link>
-			</nav>
+		<div className="profile-page">
+			{error && (
+				<div className="centered-notice">
+					<p className="error-message" role="alert">{error}</p>
+				</div>
+			)}
 
-			{error && <p role="alert">{error}</p>}
 			{profile ? (
 				<>
-					<section>
-						{profile.coverUrl && (
-							<img src={profile.coverUrl} alt="Imagem de capa" style={{ width: '100%', maxHeight: 260, objectFit: 'cover' }} />
-						)}
-						{profile.avatarUrl && (
-							<img src={profile.avatarUrl} alt={profile.username} width={96} height={96} style={{ borderRadius: '50%', objectFit: 'cover' }} />
-						)}
-						<h1>{profile.username}</h1>
-						{profile.bio && <p>{profile.bio}</p>}
-						<p>
-							{profile._count.posts} publicações · {profile._count.followers} seguidores · {profile._count.following} seguidos
-						</p>
-						<div>
-							{profile.followStatus === 'ACCEPTED' && (
-								<button type="button" disabled={followBusy} onClick={() => void handleFollowAction('unfollow')}>
-									Deixar de seguir
-								</button>
-							)}
-							{profile.followStatus === 'PENDING' && (
-								<button type="button" disabled={followBusy} onClick={() => void handleFollowAction('unfollow')}>
-									Cancelar pedido
-								</button>
-							)}
-							{profile.followStatus === 'REQUEST_RECEIVED' && (
-								<>
-									<button type="button" disabled={followBusy} onClick={() => void handleFollowAction('accept')}>
-										Aceitar pedido
-									</button>
-									<button type="button" disabled={followBusy} onClick={() => void handleFollowAction('reject')}>
-										Recusar pedido
-									</button>
-								</>
-							)}
-							{profile.followStatus === null && (
-								<button type="button" disabled={followBusy} onClick={() => void handleFollowAction('follow')}>
-									Seguir
-								</button>
-							)}
-						</div>
-					</section>
+					<header className="profile-header-band">
+						<div className="profile-header-inner">
+							<div className="profile-cover-wrap">
+								{profile.coverUrl ? (
+									<img src={profile.coverUrl} alt="Imagem de capa" className="profile-cover-img" />
+								) : (
+									<div className="profile-cover-placeholder" />
+								)}
+							</div>
 
-					<section aria-label="Publicações do utilizador">
-						<h2>Publicações</h2>
-						{posts === null ? <p>Carregando publicações...</p> : <PostList posts={posts} />}
-					</section>
+							<div className="profile-identity-row">
+								<div className="profile-identity-left">
+									<div className="profile-avatar-ring">
+										<Avatar src={profile.avatarUrl} name={profile.username} size={140} />
+									</div>
+									<div className="profile-name-block">
+										<h1>{profile.username}</h1>
+										{profile.bio && <p className="profile-bio">{profile.bio}</p>}
+										<div className="profile-meta-chips">
+											<span><strong>{profile._count.posts}</strong> publicações</span>
+											<span><strong>{profile._count.followers}</strong> seguidores</span>
+											<span><strong>{profile._count.following}</strong> a seguir</span>
+										</div>
+									</div>
+								</div>
+
+								<div className="profile-identity-actions">
+									{profile.followStatus === 'ACCEPTED' && (
+										<button
+											type="button"
+											className="secondary-button"
+											disabled={followBusy}
+											onClick={() => void handleFollowAction('unfollow')}
+										>
+											<UserCheck size={16} />
+											<span>Deixar de seguir</span>
+										</button>
+									)}
+									{profile.followStatus === 'PENDING' && (
+										<button
+											type="button"
+											className="secondary-button"
+											disabled={followBusy}
+											onClick={() => void handleFollowAction('unfollow')}
+										>
+											<Clock size={16} />
+											<span>Cancelar pedido</span>
+										</button>
+									)}
+									{profile.followStatus === 'REQUEST_RECEIVED' && (
+										<>
+											<button
+												type="button"
+												className="primary-button"
+												disabled={followBusy}
+												onClick={() => void handleFollowAction('accept')}
+											>
+												<Check size={16} />
+												<span>Aceitar pedido</span>
+											</button>
+											<button
+												type="button"
+												className="secondary-button"
+												disabled={followBusy}
+												onClick={() => void handleFollowAction('reject')}
+											>
+												<X size={16} />
+												<span>Recusar</span>
+											</button>
+										</>
+									)}
+									{profile.followStatus === null && (
+										<button
+											type="button"
+											className="primary-button"
+											disabled={followBusy}
+											onClick={() => void handleFollowAction('follow')}
+										>
+											<UserPlus size={16} />
+											<span>Seguir</span>
+										</button>
+									)}
+								</div>
+							</div>
+						</div>
+					</header>
+
+					<div className="profile-body-grid">
+						<aside className="profile-left-col">
+							<section className="fb-card side-card">
+								<h3>Apresentação</h3>
+								{profile.bio && <p className="side-bio-text">{profile.bio}</p>}
+								<ul className="intro-list">
+									<li>
+										<Calendar size={16} />
+										<span>
+											Membro desde{' '}
+											{new Date(profile.createdAt).toLocaleDateString('pt-PT', {
+												month: 'long',
+												year: 'numeric'
+											})}
+										</span>
+									</li>
+								</ul>
+							</section>
+						</aside>
+
+						<section className="profile-right-col" aria-label="Publicações do utilizador">
+							<div className="fb-card section-title-card">
+								<h2>Publicações</h2>
+							</div>
+							{posts === null ? (
+								<div className="fb-card skeleton-card">
+									<div className="skeleton-line w-36" />
+									<div className="skeleton-line w-full" />
+								</div>
+							) : (
+								<PostList
+									posts={posts}
+									emptyMessage={`${profile.username} ainda não tem publicações.`}
+								/>
+							)}
+						</section>
+					</div>
 				</>
-			) : !error ? <p>Carregando perfil...</p> : null}
-		</main>
+			) : !error ? (
+				<div className="centered-notice">
+					<div className="fb-card skeleton-card">
+						<div className="skeleton-line w-36" />
+						<div className="skeleton-line w-full" />
+					</div>
+				</div>
+			) : null}
+		</div>
 	);
 }
 
 export default function OtherProfilePage() {
 	return (
-		<Suspense fallback={<p>Carregando perfil...</p>}>
-			<OtherProfilePageContent />
+		<Suspense
+			fallback={
+				<div className="page-loading">
+					<div className="brand-mark-lg">m</div>
+					<p>A carregar perfil...</p>
+				</div>
+			}
+		>
+			<AppShell>
+				<OtherProfilePageContent />
+			</AppShell>
 		</Suspense>
 	);
 }

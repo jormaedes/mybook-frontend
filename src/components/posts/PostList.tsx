@@ -11,7 +11,7 @@ export default function PostList({ posts }: PostListProps) {
 
 	return (
 		<section aria-label="Publicações">
-			{posts.map((post) => <PostItem key={post.id} post={post} />)}
+			{posts.map((post) => <PostItem key={post.id} post={post} showComments />)}
 		</section>
 	);
 }

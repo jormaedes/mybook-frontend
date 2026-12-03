@@ -104,7 +104,7 @@ function OtherProfilePageContent() {
 				);
 			}
 		} catch (actionError) {
-			setError(actionError instanceof Error ? actionError.message : 'Erro ao atualizar seguimento');
+			setError(actionError instanceof Error ? actionError.message : 'Erro ao atualizar amizade');
 		} finally {
 			setFollowBusy(false);
 		}
@@ -151,8 +151,8 @@ function OtherProfilePageContent() {
 										{profile.bio && <p className="profile-bio">{profile.bio}</p>}
 										<div className="profile-meta-chips">
 											<span><strong>{profile._count.posts}</strong> publicações</span>
-											<span><strong>{profile._count.followers}</strong> seguidores</span>
-											<span><strong>{profile._count.following}</strong> a seguir</span>
+											<span><strong>{profile._count.followers}</strong> amigos</span>
+											<span><strong>{profile._count.following}</strong> conexões</span>
 										</div>
 									</div>
 								</div>
@@ -166,7 +166,7 @@ function OtherProfilePageContent() {
 											onClick={() => void handleFollowAction('unfollow')}
 										>
 											<UserCheck size={16} />
-											<span>Deixar de seguir</span>
+											<span>Remover amizade</span>
 										</button>
 									)}
 									{profile.followStatus === 'PENDING' && (
@@ -210,7 +210,7 @@ function OtherProfilePageContent() {
 											onClick={() => void handleFollowAction('follow')}
 										>
 											<UserPlus size={16} />
-											<span>Seguir</span>
+											<span>Adicionar amigo</span>
 										</button>
 									)}
 								</div>

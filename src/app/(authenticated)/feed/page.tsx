@@ -145,7 +145,7 @@ export default function FeedPage() {
 						</Link>
 						<Link href="/profile#requests" className="rail-item">
 							<span className="rail-icon"><Users size={20} /></span>
-							<span>Pedidos de seguimento</span>
+							<span>Pedidos de amizade</span>
 							{requests.length > 0 && <span className="rail-badge">{requests.length}</span>}
 						</Link>
 					</nav>
@@ -247,7 +247,7 @@ export default function FeedPage() {
 							posts={posts}
 							onPostUpdated={handlePostUpdated}
 							onPostDeleted={handlePostDeleted}
-							emptyMessage="Ainda não há publicações no teu feed. Pesquisa utilizadores acima para seguir amigos ou cria a tua primeira publicação."
+							emptyMessage="Ainda não há publicações no teu feed. Pesquisa utilizadores acima para adicionar amigos ou cria a tua primeira publicação."
 						/>
 					)}
 				</div>
@@ -255,7 +255,7 @@ export default function FeedPage() {
 				<aside className="feed-right" aria-label="Informação da conta e pedidos">
 					<section className="fb-card side-card">
 						<div className="side-card-head">
-							<h3>Pedidos de seguimento</h3>
+							<h3>Pedidos de amizade</h3>
 							{requests.length > 0 && (
 								<Link href="/profile#requests">Ver todos</Link>
 							)}

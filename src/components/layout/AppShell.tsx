@@ -144,8 +144,8 @@ export default function AppShell({ children }: AppShellProps) {
 						<button
 							type="button"
 							className={`circle-icon-btn ${requestsOpen ? 'active' : ''}`}
-							aria-label="Pedidos de seguimento"
-							title="Pedidos de seguimento"
+							aria-label="Pedidos de amizade"
+							title="Pedidos de amizade"
 							onClick={() => {
 								setRequestsOpen((prev) => !prev);
 								setAccountOpen(false);
@@ -158,9 +158,9 @@ export default function AppShell({ children }: AppShellProps) {
 						</button>
 
 						{requestsOpen && (
-							<div className="topbar-popover" role="dialog" aria-label="Pedidos de seguimento">
+							<div className="topbar-popover" role="dialog" aria-label="Pedidos de amizade">
 								<div className="popover-header">
-									<h3>Pedidos de seguimento</h3>
+									<h3>Pedidos de amizade</h3>
 									<Link href="/profile#requests" onClick={() => setRequestsOpen(false)}>
 										Ver todos
 									</Link>
@@ -179,7 +179,7 @@ export default function AppShell({ children }: AppShellProps) {
 													<Avatar src={request.follower.avatarUrl} name={request.follower.username} size={40} />
 													<div>
 														<strong>{request.follower.username}</strong>
-														<span>quer seguir-te</span>
+														<span>quer ser teu amigo</span>
 													</div>
 												</Link>
 												<div className="popover-request-actions">

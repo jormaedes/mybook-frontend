@@ -209,11 +209,11 @@ export default function ProfilePage() {
 							</ul>
 						</section>
 
-						<section id="requests" className="fb-card side-card" aria-label="Pedidos de seguimento recebidos">
+						<section id="requests" className="fb-card side-card" aria-label="Pedidos de amizade recebidos">
 							<div className="side-card-head">
 								<h3>
 									<Users size={17} />
-									<span>Pedidos de seguimento</span>
+									<span>Pedidos de amizade</span>
 								</h3>
 								{requests.length > 0 && <span className="rail-badge">{requests.length}</span>}
 							</div>
